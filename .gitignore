@@ -5,20 +5,25 @@ __pycache__/
 .venv/
 venv/
 env/
+.pytest_cache/
 
-# Artefactos generados del backend
+# Backend runtime artifacts & local DB
 backend/build/
 backend/debug_imgs/
 backend/temp/
 backend/temp.ufo/
+backend/data/
+*.db
+*.sqlite3
 
 # Frontend
 frontend/node_modules/
 frontend/dist/
 frontend/dist-ssr/
+frontend/coverage/
 *.local
 
-# IDEs, OS y logs
+# IDEs, OS & logs
 .idea/
 .vscode/*
 !.vscode/extensions.json
@@ -27,7 +32,7 @@ Thumbs.db
 *.log
 gcm-diagnose.log
 
-# Variables de entorno
+# Environment secrets
 .env
 .env.*
 !.env.example
