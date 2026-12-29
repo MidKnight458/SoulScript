@@ -90,7 +90,7 @@ export function ExportModal({
                   maxLength={40}
                   value={settings.familyName}
                   onChange={(e) => onUpdateSettings({ ...settings, familyName: e.target.value })}
-                  placeholder="MiLetra"
+                  placeholder="SoulScript"
                 />
               </div>
 
@@ -139,7 +139,7 @@ export function ExportModal({
                 />
               </div>
 
-              <div className="field field-span">
+              <div className="field">
                 <label htmlFor="export-smoothing">
                   Suavizado de curvas Bézier: <strong>{Math.round(settings.smoothing * 100)}%</strong>
                 </label>
@@ -152,6 +152,23 @@ export function ExportModal({
                   value={settings.smoothing}
                   onChange={(e) =>
                     onUpdateSettings({ ...settings, smoothing: Number(e.target.value) })
+                  }
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="export-size-scale">
+                  Escala de tamaño: <strong>{Math.round(settings.sizeScale * 100)}%</strong>
+                </label>
+                <input
+                  id="export-size-scale"
+                  type="range"
+                  min={0.75}
+                  max={1.4}
+                  step={0.05}
+                  value={settings.sizeScale}
+                  onChange={(e) =>
+                    onUpdateSettings({ ...settings, sizeScale: Number(e.target.value) })
                   }
                 />
               </div>

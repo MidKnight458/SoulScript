@@ -73,8 +73,8 @@ def _render_synthetic_filled_sheet(
         if spec.index in fill_indices:
             # Simulate dark blue ballpoint pen ink inside the cell
             cx = (x0 + x1) // 2
-            top_y = int(y0 + ch_h * 0.24)
-            base_y = int(y0 + ch_h * 0.78)
+            top_y = int(y0 + ch_h * 0.19)
+            base_y = int(y0 + ch_h * 0.77)
             cv2.line(img, (cx - ch_w // 4, base_y), (cx, top_y), (145, 38, 18), 7)
             cv2.line(img, (cx, top_y), (cx + ch_w // 4, base_y), (145, 38, 18), 7)
             cv2.line(img, (cx - ch_w // 6, int(y0 + ch_h * 0.56)), (cx + ch_w // 6, int(y0 + ch_h * 0.56)), (145, 38, 18), 6)

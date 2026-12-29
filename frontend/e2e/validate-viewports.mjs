@@ -38,11 +38,11 @@ async function drawTriangleOnCanvas(page) {
   assert(box && box.width > 120 && box.height > 120, 'Canvas bounding box too small')
 
   const x1 = box.x + box.width * 0.25
-  const y1 = box.y + box.height * 0.78
+  const y1 = box.y + box.height * 0.76
   const x2 = box.x + box.width * 0.5
-  const y2 = box.y + box.height * 0.24
+  const y2 = box.y + box.height * 0.19
   const x3 = box.x + box.width * 0.75
-  const y3 = box.y + box.height * 0.78
+  const y3 = box.y + box.height * 0.76
 
   await page.mouse.move(x1, y1)
   await page.mouse.down()
@@ -50,9 +50,9 @@ async function drawTriangleOnCanvas(page) {
   await page.mouse.move(x3, y3, { steps: 10 })
   await page.mouse.up()
 
-  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.58)
+  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.55)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.58, { steps: 6 })
+  await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.55, { steps: 6 })
   await page.mouse.up()
 }
 
@@ -180,9 +180,17 @@ async function main() {
       p2.getByText('En vivo').waitFor({ state: 'visible', timeout: 30000 }),
     ])
 
+    // Verify "MiLetra" never appears anywhere on the page
+    const pageText = await p1.evaluate(() => document.body.innerText)
+    assert(!pageText.includes('MiLetra'), 'Legacy name "MiLetra" must not appear in UI')
+
     // Verify User 1 sees 3 glyphs compiled while User 2 sees 1 glyph (zero cross-user interference!)
     await p1.getByText(/3 glifos \(1 variantes\)/).waitFor({ state: 'visible' })
     await p2.getByText(/1 glifos \(0 variantes\)/).waitFor({ state: 'visible' })
+
+    // Type comparison string mixing system serif "E" with compiled handwritten "A" side-by-side
+    await p1.locator('#specimen-textarea').fill('EA EAAA\nEjemplo solo hice AAAA')
+    await p1.waitForTimeout(150)
 
     if (SHOT_DIR) {
       await p1.screenshot({ path: path.join(SHOT_DIR, 'desktop-1440-compiled.png'), fullPage: false })

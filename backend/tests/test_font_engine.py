@@ -14,22 +14,24 @@ from app.schemas import FontMetadataInput, GlyphInput, StrokeData, StrokePoint
 
 
 def _stroke_letter_a(offset_x: float = 0.0, nib: str = "mono") -> list[StrokeData]:
+    # Stroke width is 20px (radius ~10-12px), so centerline sits inside [95, 380]
+    # so the outer ink edges kiss the 17% (y=85) cap-height and 78% (y=390) baseline guides.
     return [
         StrokeData(
             width=20,
             nib=nib,  # type: ignore[arg-type]
             points=[
-                StrokePoint(x=140 + offset_x, y=395, pressure=0.6),
-                StrokePoint(x=245 + offset_x, y=105, pressure=0.8),
-                StrokePoint(x=355 + offset_x, y=395, pressure=0.6),
+                StrokePoint(x=140 + offset_x, y=380, pressure=0.5),
+                StrokePoint(x=245 + offset_x, y=95, pressure=0.55),
+                StrokePoint(x=355 + offset_x, y=380, pressure=0.5),
             ],
         ),
         StrokeData(
             width=18,
             nib=nib,  # type: ignore[arg-type]
             points=[
-                StrokePoint(x=185 + offset_x, y=285, pressure=0.5),
-                StrokePoint(x=315 + offset_x, y=285, pressure=0.5),
+                StrokePoint(x=185 + offset_x, y=275, pressure=0.5),
+                StrokePoint(x=315 + offset_x, y=275, pressure=0.5),
             ],
         ),
     ]
@@ -113,10 +115,14 @@ def test_compile_all_formats_metrics_space_and_calt():
     bp = BoundsPen(gs)
     gs[a_name].draw(bp)
     assert bp.bounds is not None
-    x_min, _, x_max, _ = bp.bounds
+    x_min, y_min, x_max, y_max = bp.bounds
     rsb = adv_w - x_max
     assert x_min > 0
     assert rsb >= 30, f"Expected balanced RSB > 0, got {rsb}"
+    # Verify calibrated 12pt cap-height & baseline alignment (1000 UPM)
+    cap_height = y_max - y_min
+    assert -35 <= y_min <= 35, f"Expected baseline y_min near 0, got {y_min}"
+    assert 690 <= cap_height <= 775, f"Expected cap-height in [690, 775], got {cap_height}"
 
     # 4. OpenType GSUB contains `calt` feature for organic variation
     assert "GSUB" in tt_otf
@@ -162,3 +168,27 @@ def test_missing_base_variant_promotes_safely_and_raster_works():
     assert ord("A") in cmap
     assert ord("B") in cmap
     tt.close()
+
+
+def test_size_scale_scales_glyph_height_proportionally():
+    from fontTools.pens.boundsPen import BoundsPen
+
+    glyphs = [GlyphInput(caracter="A", variante=0, strokes=_stroke_letter_a(0, "mono"))]
+
+    def measure_height(scale_val: float) -> float:
+        res = compile_font(
+            glyphs,
+            FontMetadataInput(family_name="ScaleTest", size_scale=scale_val, formats=["otf"]),
+        )
+        tt = TTFont(BytesIO(base64.b64decode(res.artifacts["otf"].data_base64)))
+        gs = tt.getGlyphSet()
+        bp = BoundsPen(gs)
+        gs[tt.getBestCmap()[ord("A")]].draw(bp)
+        tt.close()
+        assert bp.bounds is not None
+        return float(bp.bounds[3] - bp.bounds[1])
+
+    h_base = measure_height(1.0)
+    h_scaled = measure_height(1.2)
+    ratio = h_scaled / h_base
+    assert 1.15 <= ratio <= 1.25, f"Expected ~1.20x height scaling, got {ratio:.3f}"

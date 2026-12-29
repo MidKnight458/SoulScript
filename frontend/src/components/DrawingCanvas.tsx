@@ -363,7 +363,7 @@ export function DrawingCanvas({
           {showGuidelines && (
             <div className="canvas-guides" aria-hidden="true">
               <div className="guide-line guide-ascender">
-                <span>Ascendente</span>
+                <span>Mayúsculas</span>
               </div>
               <div className="guide-line guide-xheight">
                 <span>Altura x</span>
@@ -375,9 +375,17 @@ export function DrawingCanvas({
           )}
 
           {showGhostLetter && !isPaperGlyph && (
-            <div className="ghost-glyph" aria-hidden="true">
-              {char}
-            </div>
+            <svg className="ghost-glyph-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <text
+                x="50"
+                y="78"
+                textAnchor="middle"
+                dominantBaseline="alphabetic"
+                className="ghost-glyph-text"
+              >
+                {char}
+              </text>
+            </svg>
           )}
 
           <canvas

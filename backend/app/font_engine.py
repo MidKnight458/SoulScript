@@ -25,11 +25,12 @@ from .charset import (
 from .schemas import CompiledFontArtifact, FontMetadataInput, GenerateFontResponse, GlyphInput, StrokeData
 
 UNITS_PER_EM = 1000
+CANVAS_EM_UNITS = 1200.0  # Maps full canvas height to 1200 font units for 1:1 12pt cap-height matching
 ASCENDER = 800
 DESCENDER = -200
 X_HEIGHT = 520
-CAP_HEIGHT = 720
-BASELINE_RATIO = 0.80  # Matches UI guide line at 80% from top of square canvas
+CAP_HEIGHT = 730
+BASELINE_RATIO = 0.78  # Matches UI guide line at 78% from top (17% -> 732 cap, 35% -> 516 x-height)
 
 RASTER_SIZE = 1024  # High-resolution supersampled canvas for clean stroke unioning
 
@@ -662,6 +663,7 @@ def _populate_glyph_from_mask(
     char: str,
     letter_spacing: int,
     smoothing: float,
+    size_scale: float = 1.0,
 ) -> bool:
     """Trace ink contours from binary mask into cubic Bézier outlines on `glyph`."""
     h, w = mask.shape[:2]
@@ -683,7 +685,7 @@ def _populate_glyph_from_mask(
     max_x = float(np.max(all_points[:, :, 0]))
     orig_w = max_x - min_x
 
-    scale = float(UNITS_PER_EM) / float(h)
+    scale = (CANVAS_EM_UNITS * size_scale) / float(h)
     baseline_y = float(h) * BASELINE_RATIO
 
     # Balanced left & right sidebearings, slightly tighter for narrow punctuation
@@ -780,6 +782,14 @@ def compile_font(
     font.info.descender = DESCENDER
     font.info.xHeight = X_HEIGHT
     font.info.capHeight = CAP_HEIGHT
+    font.info.openTypeHheaAscender = 900
+    font.info.openTypeHheaDescender = -250
+    font.info.openTypeHheaLineGap = 0
+    font.info.openTypeOS2TypoAscender = 800
+    font.info.openTypeOS2TypoDescender = -200
+    font.info.openTypeOS2TypoLineGap = 200
+    font.info.openTypeOS2WinAscent = 950
+    font.info.openTypeOS2WinDescent = 260
     font.info.versionMajor = 2
     font.info.versionMinor = 0
     designer = (metadata.designer or "").strip()[:64]
@@ -825,6 +835,7 @@ def compile_font(
             char=char,
             letter_spacing=metadata.letter_spacing,
             smoothing=metadata.smoothing,
+            size_scale=metadata.size_scale,
         )
         if not ok:
             # Remove empty variant glyphs so calt doesn't swap visible text to blank

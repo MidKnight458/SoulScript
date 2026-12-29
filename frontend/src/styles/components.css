@@ -602,19 +602,21 @@
     pointer-events: none;
   }
 
-  .ghost-glyph {
+  .ghost-glyph-svg {
     position: absolute;
     inset: 0;
     z-index: 4;
-    display: grid;
-    place-items: center;
-    padding-block-end: 9%;
-    font-size: clamp(10rem, 48cqi, 19rem);
-    font-weight: 400;
-    line-height: 1;
-    color: rgba(20, 19, 17, 0.08);
+    inline-size: 100%;
+    block-size: 100%;
     pointer-events: none;
     user-select: none;
+  }
+
+  .ghost-glyph-text {
+    font-size: 85px;
+    font-weight: 400;
+    font-family: var(--font-ui);
+    fill: rgba(20, 19, 17, 0.085);
   }
 
   .canvas-guides {
@@ -643,17 +645,17 @@
   }
 
   .guide-ascender {
-    inset-block-start: 20%;
+    inset-block-start: 17%;
     border-block-start: 1px dashed rgba(37, 99, 235, 0.35);
   }
 
   .guide-xheight {
-    inset-block-start: 42%;
+    inset-block-start: 35%;
     border-block-start: 1px dashed rgba(37, 99, 235, 0.35);
   }
 
   .guide-baseline {
-    inset-block-start: 80%;
+    inset-block-start: 78%;
     border-block-start: 1.5px solid rgba(220, 38, 38, 0.55);
   }
 

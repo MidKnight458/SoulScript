@@ -71,6 +71,7 @@ export async function compileFontApi(
       letter_spacing: settings.letterSpacing,
       space_width: settings.spaceWidth,
       smoothing: settings.smoothing,
+      size_scale: settings.sizeScale,
       enable_calt: settings.enableCalt,
       formats: settings.formats,
     },
@@ -185,6 +186,7 @@ export async function saveCloudPreferencesApi(
       letter_spacing: prefs.letterSpacing,
       space_width: prefs.spaceWidth,
       smoothing: prefs.smoothing,
+      size_scale: prefs.sizeScale,
     }),
   })
   if (!response.ok) {

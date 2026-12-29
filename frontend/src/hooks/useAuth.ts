@@ -30,6 +30,7 @@ function mapBackendPreferences(raw: Record<string, unknown> | null): Partial<Stu
   if (typeof raw.letter_spacing === 'number') out.letterSpacing = raw.letter_spacing
   if (typeof raw.space_width === 'number') out.spaceWidth = raw.space_width
   if (typeof raw.smoothing === 'number') out.smoothing = raw.smoothing
+  if (typeof raw.size_scale === 'number') out.sizeScale = raw.size_scale
   return out
 }
 

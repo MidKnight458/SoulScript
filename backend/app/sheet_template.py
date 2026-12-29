@@ -30,9 +30,9 @@ CELL_GAP_Y = 0.010
 CELL_LABEL_RATIO = 0.21
 
 # Typographic guide positions inside the writing box (matches digital canvas & font_engine.py!)
-GUIDE_ASCENDER = 0.20
-GUIDE_XHEIGHT = 0.42
-GUIDE_BASELINE = 0.80
+GUIDE_ASCENDER = 0.17
+GUIDE_XHEIGHT = 0.35
+GUIDE_BASELINE = 0.78
 
 # Dropout rose/coral color: R~246 (invisible in Red channel), clearly visible to human eyes!
 DROPOUT_ROSE_BORDER = Color(0.965, 0.72, 0.70)

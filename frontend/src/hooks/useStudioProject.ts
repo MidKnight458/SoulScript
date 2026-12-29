@@ -31,6 +31,7 @@ export function useStudioProject() {
     letterSpacing: preferences.letterSpacing,
     spaceWidth: preferences.spaceWidth,
     smoothing: preferences.smoothing,
+    sizeScale: preferences.sizeScale,
   }))
   const [glyphs, setGlyphs] = useState<Record<string, GlyphRecord>>({})
 
@@ -90,7 +91,8 @@ export function useStudioProject() {
       patch.defaultFamilyName !== undefined ||
       patch.letterSpacing !== undefined ||
       patch.spaceWidth !== undefined ||
-      patch.smoothing !== undefined
+      patch.smoothing !== undefined ||
+      patch.sizeScale !== undefined
     ) {
       setSettings((prev) => ({
         ...prev,
@@ -98,6 +100,7 @@ export function useStudioProject() {
         letterSpacing: patch.letterSpacing ?? prev.letterSpacing,
         spaceWidth: patch.spaceWidth ?? prev.spaceWidth,
         smoothing: patch.smoothing ?? prev.smoothing,
+        sizeScale: patch.sizeScale ?? prev.sizeScale,
       }))
     }
   }, [])

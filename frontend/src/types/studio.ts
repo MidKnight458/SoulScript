@@ -37,6 +37,7 @@ export interface FontSettings {
   letterSpacing: number
   spaceWidth: number
   smoothing: number
+  sizeScale: number
   enableCalt: boolean
   formats: FontFormat[]
 }
@@ -54,6 +55,7 @@ export interface StudioPreferences {
   letterSpacing: number
   spaceWidth: number
   smoothing: number
+  sizeScale: number
 }
 
 export interface CompiledFontArtifact {
