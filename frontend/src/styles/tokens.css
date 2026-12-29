@@ -1,0 +1,160 @@
+@layer reset, tokens, base, layout, components, utilities;
+
+@layer tokens {
+  :root {
+    /* Follow system scheme by default; sync with <meta name="color-scheme"> override */
+    color-scheme: light dark;
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    /* Tier 1 — Ink & Archival Paper Palette (OKLCH with high WCAG AA/AAA contrast) */
+    --bg-canvas-light: #f6f3ee;
+    --bg-canvas-dark: #111216;
+    --surface-light: #ffffff;
+    --surface-dark: #191b22;
+    --surface-subtle-light: #efebe3;
+    --surface-subtle-dark: #22252f;
+    --surface-elevated-light: #fbf9f5;
+    --surface-elevated-dark: #272b36;
+
+    --ink-primary-light: #161513;
+    --ink-primary-dark: #f4f1ea;
+    --ink-secondary-light: #4f4b45;
+    --ink-secondary-dark: #b7b3ab;
+    --border-light: #d5cfc4;
+    --border-dark: #353a47;
+    --border-strong-light: #a59d90;
+    --border-strong-dark: #545b6e;
+
+    --accent-light: #1d4ed8;
+    --accent-dark: #60a5fa;
+    --accent-ink-light: #ffffff;
+    --accent-ink-dark: #0b1220;
+
+    --brand-light: #171614;
+    --brand-dark: #f59e0b;
+    --brand-ink-light: #ffffff;
+    --brand-ink-dark: #15120a;
+
+    --success-light: #15803d;
+    --success-dark: #4ade80;
+    --warning-light: #b45309;
+    --warning-dark: #fbbf24;
+    --danger-light: #b91c1c;
+    --danger-dark: #f87171;
+
+    /* Fallback defaults (light mode) for browsers without light-dark() */
+    --bg-canvas: var(--bg-canvas-light);
+    --surface: var(--surface-light);
+    --surface-subtle: var(--surface-subtle-light);
+    --surface-elevated: var(--surface-elevated-light);
+    --ink-primary: var(--ink-primary-light);
+    --ink-secondary: var(--ink-secondary-light);
+    --border: var(--border-light);
+    --border-strong: var(--border-strong-light);
+    --accent: var(--accent-light);
+    --accent-ink: var(--accent-ink-light);
+    --brand: var(--brand-light);
+    --brand-ink: var(--brand-ink-light);
+    --success: var(--success-light);
+    --warning: var(--warning-light);
+    --danger: var(--danger-light);
+
+    @media (prefers-color-scheme: dark) {
+      --bg-canvas: var(--bg-canvas-dark);
+      --surface: var(--surface-dark);
+      --surface-subtle: var(--surface-subtle-dark);
+      --surface-elevated: var(--surface-elevated-dark);
+      --ink-primary: var(--ink-primary-dark);
+      --ink-secondary: var(--ink-secondary-dark);
+      --border: var(--border-dark);
+      --border-strong: var(--border-strong-dark);
+      --accent: var(--accent-dark);
+      --accent-ink: var(--accent-ink-dark);
+      --brand: var(--brand-dark);
+      --brand-ink: var(--brand-ink-dark);
+      --success: var(--success-dark);
+      --warning: var(--warning-dark);
+      --danger: var(--danger-dark);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+      --surface: light-dark(var(--surface-light), var(--surface-dark));
+      --surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+      --surface-elevated: light-dark(var(--surface-elevated-light), var(--surface-elevated-dark));
+      --ink-primary: light-dark(var(--ink-primary-light), var(--ink-primary-dark));
+      --ink-secondary: light-dark(var(--ink-secondary-light), var(--ink-secondary-dark));
+      --border: light-dark(var(--border-light), var(--border-dark));
+      --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+      --accent: light-dark(var(--accent-light), var(--accent-dark));
+      --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
+      --brand: light-dark(var(--brand-light), var(--brand-dark));
+      --brand-ink: light-dark(var(--brand-ink-light), var(--brand-ink-dark));
+      --success: light-dark(var(--success-light), var(--success-dark));
+      --warning: light-dark(var(--warning-light), var(--warning-dark));
+      --danger: light-dark(var(--danger-light), var(--danger-dark));
+    }
+
+    /* Typography — zero external CDN fonts for strict CSP & instant paint */
+    --font-ui: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+    /* Fluid type scale keeping max <= 2.5x min (WCAG 1.4.4 zoom safe) */
+    --text-xs: 0.78rem;
+    --text-sm: 0.875rem;
+    --text-base: 0.95rem;
+    --text-lg: clamp(1rem, 0.95rem + 0.25vw, 1.2rem);
+    --text-xl: clamp(1.15rem, 1rem + 0.5vw, 1.5rem);
+
+    /* Radii, spacing & elevation */
+    --radius-sm: 0.5rem;
+    --radius-md: 0.85rem;
+    --radius-lg: 1.25rem;
+    --radius-pill: 999px;
+
+    --shadow-sm: 0 1px 2px color-mix(in oklab, black 6%, transparent),
+                 0 1px 3px color-mix(in oklab, black 4%, transparent);
+    --shadow-md: 0 4px 12px color-mix(in oklab, black 7%, transparent),
+                 0 1px 3px color-mix(in oklab, black 5%, transparent);
+    --shadow-lg: 0 18px 42px color-mix(in oklab, black 18%, transparent),
+                 0 4px 12px color-mix(in oklab, black 10%, transparent);
+
+    /* Adaptive interactive touch target sizing (WCAG 2.5.8 & 2.5.5) */
+    --target-size: 36px;
+    --header-block-size: 3.75rem;
+
+    /* Browser-native UI theming */
+    accent-color: var(--accent);
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  @media (pointer: coarse) {
+    :root {
+      --target-size: 44px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :root {
+      --bg-canvas: Canvas;
+      --surface: Canvas;
+      --surface-subtle: Canvas;
+      --surface-elevated: Canvas;
+      --ink-primary: CanvasText;
+      --ink-secondary: GrayText;
+      --border: CanvasText;
+      --border-strong: CanvasText;
+      --accent: Highlight;
+      --accent-ink: HighlightText;
+      --brand: Highlight;
+      --brand-ink: HighlightText;
+    }
+  }
+}

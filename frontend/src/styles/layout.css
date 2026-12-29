@@ -1,0 +1,160 @@
+@layer layout {
+  .studio-shell {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    min-block-size: 100dvh;
+    inline-size: 100%;
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Compact sticky studio header (< 12% viewport height) */
+  .studio-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: safe center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-block-size: var(--header-block-size);
+    padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+    padding-block: 0.55rem;
+    padding-block-start: max(0.55rem, env(safe-area-inset-top, 0px));
+    background-color: color-mix(in oklab, var(--surface) 92%, transparent);
+    backdrop-filter: blur(12px);
+    border-block-end: 1px solid var(--border);
+  }
+
+  .header-start {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-inline-size: 0;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Mobile workspace tab bar (visible only on narrow screens < 720px) */
+  .mobile-tabbar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+    padding-inline: 0.6rem;
+    padding-block: 0.45rem;
+    background-color: var(--surface);
+    border-block-end: 1px solid var(--border);
+  }
+
+  /* Main responsive studio grid — mobile-first stacked, expanding smoothly to Ultrawide */
+  .studio-workspace {
+    inline-size: 100%;
+    max-inline-size: 140rem; /* Supports 2560px–3440px ultrawide cleanly */
+    margin-inline: auto;
+    padding: clamp(0.65rem, 1.4vw, 1.5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(0.75rem, 1.4vw, 1.35rem);
+    align-items: start;
+  }
+
+  .studio-sidebar,
+  .studio-canvas-col,
+  .studio-preview-col {
+    min-inline-size: 0;
+    container-type: inline-size;
+  }
+
+  /* Phone viewports (< 720px): show active tab cleanly with zero crowding */
+  @media (max-width: 719px) {
+    .drawer-trigger {
+      display: none;
+    }
+
+    .studio-workspace[data-mobile-tab='draw'] .studio-sidebar,
+    .studio-workspace[data-mobile-tab='draw'] .studio-preview-col {
+      display: none;
+    }
+
+    .studio-workspace[data-mobile-tab='glyphs'] .studio-canvas-col,
+    .studio-workspace[data-mobile-tab='glyphs'] .studio-preview-col {
+      display: none;
+    }
+
+    .studio-workspace[data-mobile-tab='preview'] .studio-sidebar,
+    .studio-workspace[data-mobile-tab='preview'] .studio-canvas-col {
+      display: none;
+    }
+  }
+
+  /* Tablet viewports (720px – 1139px): Canvas + Live Preview side-by-side, Glyph Navigator in <dialog> drawer */
+  @media (min-width: 720px) and (max-width: 1139px) {
+    .mobile-tabbar {
+      display: none;
+    }
+
+    .studio-sidebar {
+      display: none;
+    }
+
+    .studio-workspace {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    }
+  }
+
+  /* Desktop viewports (1140px – 1799px): Full 3-column typographic studio */
+  @media (min-width: 1140px) {
+    .mobile-tabbar,
+    .drawer-trigger {
+      display: none;
+    }
+
+    .studio-workspace {
+      grid-template-columns: 18.5rem minmax(0, 1.12fr) minmax(20rem, 0.92fr);
+    }
+
+    .studio-sidebar {
+      position: sticky;
+      inset-block-start: calc(var(--header-block-size) + 1rem);
+      max-block-size: calc(100dvh - var(--header-block-size) - 2rem);
+      display: flex;
+      flex-direction: column;
+    }
+  }
+
+  /* Ultrawide viewports (1800px+ / 2560px / 3440px): Generous 3-column foundry workbench */
+  @media (min-width: 1800px) {
+    .studio-workspace {
+      grid-template-columns: 24rem minmax(0, 1.05fr) minmax(28rem, 1.05fr);
+      gap: 2rem;
+      padding-inline: 2.25rem;
+    }
+  }
+}
+
+@layer utilities {
+  @media (max-width: 719px), (min-width: 1140px) {
+    .drawer-trigger {
+      display: none;
+    }
+  }
+
+  /* Keep header compact and single-row on tablets too */
+  @media (max-width: 860px) {
+    .header-progress {
+      display: none;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .btn-label-desktop {
+      display: none;
+    }
+  }
+}

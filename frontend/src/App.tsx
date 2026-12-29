@@ -1,227 +1,356 @@
-import { useState, useRef } from 'react'
-import { ReactSketchCanvas, type ReactSketchCanvasRef } from 'react-sketch-canvas'
-import axios from 'axios'
-import './App.css'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Eye, Grid2x2, PenTool, X } from 'lucide-react'
+import { DrawingCanvas } from './components/DrawingCanvas'
+import { ExportModal } from './components/ExportModal'
+import { GlyphNavigator } from './components/GlyphNavigator'
+import { HeaderBar } from './components/HeaderBar'
+import { LivePreview } from './components/LivePreview'
+import { PaperScannerModal } from './components/PaperScannerModal'
+import { SettingsModal } from './components/SettingsModal'
+import { ToastRegion } from './components/ToastRegion'
+import { useAuth } from './hooks/useAuth'
+import { useFontCompiler } from './hooks/useFontCompiler'
+import { useStudioProject } from './hooks/useStudioProject'
+import { useTheme } from './hooks/useTheme'
+import type { FontFormat, StudioPreferences, ToastMessage, WorkspaceTab } from './types/studio'
+import { glyphKey } from './types/studio'
 
-interface LetraData {
-  caracter: string
-  variante: number
-  svg_path: string
-}
+export default function App() {
+  const { theme, setTheme, systemScheme } = useTheme()
+  const project = useStudioProject()
+  const compiler = useFontCompiler()
 
-const CARACTERES = [
-  'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
-  'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
-  'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
-  'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
-  '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-  '.', ',', '!', '?', '-', '@', ':', ';', "'", '"', '(', ')', '[', ']', '{', '}', '+', '=', '/', '*', '&', '^', '%', '$', '#', '<', '>', ' '
-];
+  const [mobileTab, setMobileTab] = useState<WorkspaceTab>('draw')
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [paperModalOpen, setPaperModalOpen] = useState(false)
+  const [exportModalOpen, setExportModalOpen] = useState(false)
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false)
+  const [toasts, setToasts] = useState<ToastMessage[]>([])
 
-function App() {
-  const canvasRef = useRef<ReactSketchCanvasRef>(null)
+  const drawerDialogRef = useRef<HTMLDialogElement | null>(null)
 
-  const [indiceChar, setIndiceChar] = useState(0)
-  const [varianteActual, setVarianteActual] = useState(0)
-  const [coleccion, setColeccion] = useState<LetraData[]>([])
+  const notify = useCallback((tone: ToastMessage['tone'], text: string) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    setToasts((prev) => [...prev.slice(-3), { id, tone, text }])
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id))
+    }, 5000)
+  }, [])
 
-  const [loading, setLoading] = useState(false)
-  const [fuenteLista, setFuenteLista] = useState(false)
-  const [textoPreview, setTextoPreview] = useState("Escribe aquí para probar tu fuente...")
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((item) => item.id !== id))
+  }, [])
 
-  const [fontFile, setFontFile] = useState<string | null>(null)
-  const [fileName, setFileName] = useState<string>("")
+  const { updatePreferences } = project
 
-  const letraActual = CARACTERES[indiceChar];
-  const totalPasos = CARACTERES.length;
-
-  const guardarLetra = async () => {
-    if (!canvasRef.current) return
-    const base64Image = await canvasRef.current.exportImage("png");
-
-    if (letraActual !== ' ') {
-      const nuevaLetra = {
-        caracter: letraActual,
-        variante: varianteActual,
-        svg_path: base64Image
+  const handleCloudPrefsLoaded = useCallback(
+    (cloudPrefs: Partial<StudioPreferences>) => {
+      updatePreferences(cloudPrefs)
+      if (cloudPrefs.theme) {
+        setTheme(cloudPrefs.theme)
       }
-      setColeccion(prev => [...prev, nuevaLetra])
-    }
-    avanzar()
+    },
+    [updatePreferences, setTheme],
+  )
+
+  const { auth, syncPreferences, logout } = useAuth(handleCloudPrefsLoaded)
+
+  // Keep document title reflecting active font family
+  useEffect(() => {
+    document.title = `${project.settings.familyName || 'SoulScript'} — SoulScript Studio`
+  }, [project.settings.familyName])
+
+  const openGlyphDrawer = () => {
+    setDrawerOpen(true)
+    const dlg = drawerDialogRef.current
+    if (dlg && !dlg.open) dlg.showModal()
   }
 
-  const saltarLetra = () => avanzar(true)
-
-  const avanzar = (forzarCambioLetra = false) => {
-    canvasRef.current?.clearCanvas()
-    if (varianteActual < 2 && !forzarCambioLetra) {
-      setVarianteActual(varianteActual + 1)
-    } else {
-      if (indiceChar < CARACTERES.length - 1) {
-        setIndiceChar(indiceChar + 1)
-        setVarianteActual(0)
-      } else {
-        alert("Proceso completado: Has terminado todo el alfabeto.")
-      }
-    }
+  const closeGlyphDrawer = () => {
+    setDrawerOpen(false)
+    const dlg = drawerDialogRef.current
+    if (dlg && dlg.open) dlg.close()
   }
 
-  const generarYProbar = async () => {
-    setLoading(true)
+  const handleSelectChar = (char: string, variant = 0) => {
+    project.setSelectedChar(char)
+    project.setSelectedVariant(variant)
+    closeGlyphDrawer()
+    setMobileTab('draw')
+  }
+
+  const handleCompile = async () => {
     try {
-      const API_URL = (
-        import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')
-      ).replace(/\/$/, '');
-
-      const response = await axios.post(`${API_URL}/generar-fuente`, {
-        letras: coleccion
-      })
-
-      if (response.data.error || !response.data.font_file) {
-        throw new Error(response.data.error || 'No se recibió el archivo de fuente.');
+      const result = await compiler.compile(project.glyphList, project.settings)
+      const formatsCount = Object.keys(result.artifacts).length
+      notify(
+        'success',
+        `Fuente «${result.family_name}» compilada (${result.glyph_count} glifos, ${formatsCount} ${formatsCount === 1 ? 'formato' : 'formatos'}).`,
+      )
+      if (result.warnings.length > 0) {
+        notify('warning', result.warnings[0])
       }
-
-      const fontData = response.data.font_file;
-      const fName = response.data.filename;
-
-      const nombreFuente = 'SoulScriptPreview';
-      const fontUrl = `data:font/otf;base64,${fontData}`;
-      const fontFace = new FontFace(nombreFuente, `url(${fontUrl})`);
-
-      await fontFace.load();
-      document.fonts.add(fontFace);
-
-      setFontFile(fontData)
-      setFileName(fName)
-      setFuenteLista(true)
-
-      if (textoPreview === "Escribe aquí para probar tu fuente...") {
-        setTextoPreview(`Hola Mundo. Probando: Aa Bb Cc 123.`);
-      }
-
-    } catch (error) {
-      console.error("Error", error)
-      alert("Error al conectar con el motor de compilación.")
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'No se pudo compilar la tipografía.')
     }
-    setLoading(false)
   }
 
-  const descargarArchivo = () => {
-    if (!fontFile) return;
-    const link = document.createElement('a')
-    link.href = `data:font/otf;base64,${fontFile}`
-    link.download = fileName
-    link.click()
+  const handleDownloadFormat = (format: FontFormat) => {
+    const ok = compiler.downloadFormat(format)
+    if (ok) {
+      notify('success', `Descargando ${project.settings.familyName}.${format}`)
+    } else {
+      notify('warning', `Primero compila incluyendo el formato .${format.toUpperCase()}.`)
+    }
   }
+
+  const handleExportJson = () => {
+    const json = project.exportProjectJson()
+    const blob = new Blob([json], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${project.settings.familyName.replace(/\s+/g, '') || 'SoulScript'}-proyecto.json`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000)
+    notify('success', 'Respaldo de proyecto exportado (.JSON).')
+  }
+
+  const handleImportJsonFile = async (file: File) => {
+    try {
+      const text = await file.text()
+      const importedCount = project.importProjectJson(text)
+      notify('success', `Proyecto cargado con ${importedCount} glifos.`)
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'No se pudo importar el archivo JSON.')
+    }
+  }
+
+  const handleSyncCloud = async () => {
+    try {
+      await syncPreferences({ ...project.preferences, theme })
+      notify('success', 'Preferencias sincronizadas en tu cuenta.')
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'No se pudieron sincronizar las preferencias.')
+    }
+  }
+
+  const currentGlyph = project.glyphs[glyphKey(project.selectedChar, project.selectedVariant)]
+  const baseVariantGlyph = project.glyphs[glyphKey(project.selectedChar, 0)]
+  const charVariants: [typeof currentGlyph, typeof currentGlyph, typeof currentGlyph] = [
+    project.glyphs[glyphKey(project.selectedChar, 0)],
+    project.glyphs[glyphKey(project.selectedChar, 1)],
+    project.glyphs[glyphKey(project.selectedChar, 2)],
+  ]
+  const variantStatus: [boolean, boolean, boolean] = [
+    Boolean(charVariants[0]),
+    Boolean(charVariants[1]),
+    Boolean(charVariants[2]),
+  ]
+  const charIndex = Math.max(0, project.activeChars.indexOf(project.selectedChar))
 
   return (
-    <div className="app-layout">
-      {/* PANEL LATERAL: CONTROLES */}
-      <aside className="sidebar">
-        <div className="brand-header">
-          <h1>SoulScript</h1>
-          <p>Motor Tipográfico</p>
+    <div className="studio-shell">
+      <a href="#studio-main" className="skip-link visually-hidden">
+        Saltar al área de trabajo
+      </a>
+
+      <HeaderBar
+        familyName={project.settings.familyName}
+        coveredChars={project.stats.coveredChars}
+        totalChars={project.stats.totalChars}
+        drawnGlyphs={project.stats.drawnGlyphs}
+        compiling={compiler.compiling}
+        hasCompiledFont={Boolean(compiler.compiled)}
+        auth={auth}
+        onOpenGlyphDrawer={openGlyphDrawer}
+        onOpenPaperScanner={() => setPaperModalOpen(true)}
+        onCompile={() => void handleCompile()}
+        onOpenExport={() => setExportModalOpen(true)}
+        onOpenSettings={() => setSettingsModalOpen(true)}
+      />
+
+      {/* Mobile / narrow-screen workspace tab switcher */}
+      <nav className="mobile-tabbar" aria-label="Vistas del estudio">
+        <button
+          type="button"
+          className={`mobile-tab ${mobileTab === 'draw' ? 'is-active' : ''}`}
+          aria-pressed={mobileTab === 'draw'}
+          onClick={() => setMobileTab('draw')}
+        >
+          <PenTool size={17} aria-hidden="true" />
+          <span>Lienzo</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-tab ${mobileTab === 'glyphs' ? 'is-active' : ''}`}
+          aria-pressed={mobileTab === 'glyphs'}
+          onClick={() => setMobileTab('glyphs')}
+        >
+          <Grid2x2 size={17} aria-hidden="true" />
+          <span>Caracteres ({project.stats.coveredChars})</span>
+        </button>
+        <button
+          type="button"
+          className={`mobile-tab ${mobileTab === 'preview' ? 'is-active' : ''}`}
+          aria-pressed={mobileTab === 'preview'}
+          onClick={() => setMobileTab('preview')}
+        >
+          <Eye size={17} aria-hidden="true" />
+          <span>Espécimen</span>
+        </button>
+      </nav>
+
+      <main id="studio-main" className="studio-workspace" data-mobile-tab={mobileTab} tabIndex={-1}>
+        <aside className="studio-sidebar" aria-label="Mapa de caracteres">
+          <GlyphNavigator
+            preset={project.charsetPreset}
+            glyphs={project.glyphs}
+            selectedChar={project.selectedChar}
+            selectedVariant={project.selectedVariant}
+            completionPct={project.stats.completionPct}
+            coveredChars={project.stats.coveredChars}
+            totalChars={project.stats.totalChars}
+            onSelectChar={handleSelectChar}
+          />
+        </aside>
+
+        <div className="studio-canvas-col">
+          <DrawingCanvas
+            char={project.selectedChar}
+            variant={project.selectedVariant}
+            currentGlyph={currentGlyph}
+            baseVariantGlyph={baseVariantGlyph}
+            variantStatus={variantStatus}
+            charIndex={charIndex}
+            totalChars={project.activeChars.length}
+            strokeWidth={project.preferences.strokeWidth}
+            nibStyle={project.preferences.nibStyle}
+            nibAngle={project.preferences.nibAngle}
+            showGuidelines={project.preferences.showGuidelines}
+            showGhostLetter={project.preferences.showGhostLetter}
+            showOnionSkin={project.preferences.showOnionSkin}
+            onChangeStrokeWidth={(strokeWidth) => project.updatePreferences({ strokeWidth })}
+            onChangeNibStyle={(nibStyle) => project.updatePreferences({ nibStyle })}
+            onChangeNibAngle={(nibAngle) => project.updatePreferences({ nibAngle })}
+            onToggleGhost={() =>
+              project.updatePreferences({ showGhostLetter: !project.preferences.showGhostLetter })
+            }
+            onToggleOnion={() =>
+              project.updatePreferences({ showOnionSkin: !project.preferences.showOnionSkin })
+            }
+            onSelectVariant={project.setSelectedVariant}
+            onSaveStrokes={project.saveCanvasGlyph}
+            onClearGlyph={project.clearGlyph}
+            onPrevChar={() => project.stepGlyph(-1, false)}
+            onNextChar={() => project.stepGlyph(1, false)}
+            onNextStep={() => project.stepGlyph(1, true)}
+          />
         </div>
 
-        <div className="status-card">
-          <p className="status-label">Dibujando carácter</p>
-          <h2 className="current-char">
-            {letraActual === ' ' ? '(Espacio)' : letraActual}
-          </h2>
-          <div className="status-metrics">
-            <span>Variante {varianteActual + 1}/3</span>
-            <span className="dot-separator">•</span>
-            <span>Progreso {indiceChar + 1}/{totalPasos}</span>
-          </div>
-        </div>
-
-        <div className="action-group">
-          <button className="btn btn-secondary" onClick={() => canvasRef.current?.clearCanvas()}>
-            Borrar Lienzo
-          </button>
-          <div className="action-row">
-            <button className="btn btn-outline" onClick={saltarLetra}>
-              Saltar
-            </button>
-            <button className="btn btn-primary" onClick={guardarLetra}>
-              Siguiente
-            </button>
-          </div>
-        </div>
-
-        <div className="divider"></div>
-
-        <div className="global-actions">
-          <button 
-            className="btn btn-dark" 
-            onClick={generarYProbar} 
-            disabled={coleccion.length === 0 || loading}
-          >
-            {loading ? "Procesando vectores..." : "Generar y Probar"}
-          </button>
-          <button 
-            className="btn btn-accent" 
-            onClick={descargarArchivo} 
-            disabled={!fontFile}
-          >
-            Descargar Archivo .OTF
-          </button>
-        </div>
-      </aside>
-
-      {/* ÁREA CENTRAL: LIENZO Y VISTA PREVIA */}
-      <main className="workspace">
-        <div className="workspace-grid">
-          
-          {/* SECCIÓN DEL LIENZO */}
-          <section className="panel canvas-panel">
-            <div className="panel-header">
-              <h3>Lienzo de captura</h3>
-            </div>
-            <div className="canvas-wrapper">
-              {/* Líneas Guía Tipográficas */}
-              <div className="guidelines">
-                <div className="guide ascender"></div>
-                <div className="guide x-height"></div>
-                <div className="guide baseline">
-                  <span className="guide-label">Línea base</span>
-                </div>
-              </div>
-              
-              <ReactSketchCanvas 
-                ref={canvasRef} 
-                className="sketch-canvas"
-                strokeWidth={18} 
-                strokeColor="#000000" 
-                canvasColor="#ffffff" 
-              />
-            </div>
-          </section>
-
-          {/* SECCIÓN DE VISTA PREVIA */}
-          <section className="panel preview-panel">
-            <div className="panel-header">
-              <h3>Prueba de renderizado</h3>
-              <span className={`status-badge ${fuenteLista ? 'active' : ''}`}>
-                {fuenteLista ? 'En vivo' : 'Inactivo'}
-              </span>
-            </div>
-            <div className="preview-wrapper">
-              <textarea
-                value={textoPreview}
-                onChange={(e) => setTextoPreview(e.target.value)}
-                placeholder="Escribe aquí..."
-                spellCheck="false"
-                style={{ fontFamily: fuenteLista ? 'SoulScriptPreview' : 'inherit' }}
-                className="preview-textarea"
-              />
-            </div>
-          </section>
-
+        <div className="studio-preview-col">
+          <LivePreview
+            previewReady={compiler.previewReady}
+            previewFontFamily={compiler.previewFontFamily}
+            previewFontVersion={compiler.previewFontVersion}
+            compiled={compiler.compiled}
+            compiling={compiler.compiling}
+            drawnGlyphs={project.stats.drawnGlyphs}
+            selectedChar={project.selectedChar}
+            selectedVariant={project.selectedVariant}
+            charVariants={charVariants}
+            onSelectVariant={(v) => {
+              project.setSelectedVariant(v)
+              setMobileTab('draw')
+            }}
+            onCompile={() => void handleCompile()}
+          />
         </div>
       </main>
+
+      {/* Tablet / small-laptop slide-over native <dialog> drawer for glyph navigation */}
+      <dialog
+        ref={drawerDialogRef}
+        id="glyph-drawer"
+        className="glyph-drawer"
+        aria-label="Mapa de caracteres"
+        onClose={() => setDrawerOpen(false)}
+        onClick={(e) => {
+          if (e.target === drawerDialogRef.current) closeGlyphDrawer()
+        }}
+      >
+        {drawerOpen && (
+          <div className="drawer-sheet">
+            <div className="drawer-header">
+              <h2>Mapa de caracteres</h2>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={closeGlyphDrawer}
+                aria-label="Cerrar mapa de caracteres"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="drawer-body">
+              <GlyphNavigator
+                preset={project.charsetPreset}
+                glyphs={project.glyphs}
+                selectedChar={project.selectedChar}
+                selectedVariant={project.selectedVariant}
+                completionPct={project.stats.completionPct}
+                coveredChars={project.stats.coveredChars}
+                totalChars={project.stats.totalChars}
+                searchInputId="drawer-glyph-search"
+                onSelectChar={handleSelectChar}
+              />
+            </div>
+          </div>
+        )}
+      </dialog>
+
+      <PaperScannerModal
+        open={paperModalOpen}
+        defaultPreset={project.charsetPreset}
+        onClose={() => setPaperModalOpen(false)}
+        onImportGlyphs={(items) => project.importScannedGlyphs(items)}
+        onNotify={notify}
+      />
+
+      <ExportModal
+        open={exportModalOpen}
+        settings={project.settings}
+        compiled={compiler.compiled}
+        compiling={compiler.compiling}
+        drawnGlyphs={project.stats.drawnGlyphs}
+        onUpdateSettings={project.setSettings}
+        onCompile={handleCompile}
+        onDownloadFormat={handleDownloadFormat}
+        onExportJson={handleExportJson}
+        onImportJsonFile={(file) => void handleImportJsonFile(file)}
+        onClose={() => setExportModalOpen(false)}
+      />
+
+      <SettingsModal
+        open={settingsModalOpen}
+        theme={theme}
+        systemScheme={systemScheme}
+        preferences={project.preferences}
+        auth={auth}
+        onChangeTheme={setTheme}
+        onUpdatePreferences={project.updatePreferences}
+        onSyncCloud={handleSyncCloud}
+        onLogout={logout}
+        onResetProject={async () => {
+          await project.resetProject()
+          notify('info', 'Proyecto reiniciado. Todos los glifos locales fueron borrados.')
+        }}
+        onClose={() => setSettingsModalOpen(false)}
+      />
+
+      <ToastRegion toasts={toasts} onDismiss={dismissToast} />
     </div>
   )
 }
-
-export default App
