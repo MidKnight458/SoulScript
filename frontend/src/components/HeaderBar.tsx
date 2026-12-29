@@ -57,7 +57,11 @@ export function HeaderBar({
           </span>
           <div className="brand-copy">
             <h1 className="brand-title">SoulScript</h1>
-            <span className="brand-subtitle">{familyName}</span>
+            <span className="brand-subtitle">
+              {!familyName.trim() || familyName.trim() === 'SoulScript'
+                ? 'Estudio Tipográfico'
+                : familyName}
+            </span>
           </div>
         </div>
 

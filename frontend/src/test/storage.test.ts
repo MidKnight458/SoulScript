@@ -37,7 +37,7 @@ describe('Local-first storage & JSON portability', () => {
 
   it('persists and hydrates glyphs in IndexedDB', async () => {
     await saveProjectToIndexedDB({
-      settings: { ...DEFAULT_FONT_SETTINGS, familyName: 'MiLetraLocal' },
+      settings: { ...DEFAULT_FONT_SETTINGS, familyName: 'SoulScriptLocal' },
       charsetPreset: 'espanol',
       glyphs: { 'Ñ::0': sampleGlyph },
       updatedAt: Date.now(),
@@ -45,8 +45,28 @@ describe('Local-first storage & JSON portability', () => {
 
     const loaded = await loadProjectFromIndexedDB()
     expect(loaded).not.toBeNull()
-    expect(loaded?.settings.familyName).toBe('MiLetraLocal')
+    expect(loaded?.settings.familyName).toBe('SoulScriptLocal')
     expect(loaded?.glyphs['Ñ::0']?.char).toBe('Ñ')
+  })
+
+  it('migrates legacy MiLetra family name to SoulScript on load and import', async () => {
+    await saveProjectToIndexedDB({
+      settings: { ...DEFAULT_FONT_SETTINGS, familyName: 'MiLetra' },
+      charsetPreset: 'espanol',
+      glyphs: { 'Ñ::0': sampleGlyph },
+      updatedAt: Date.now(),
+    })
+
+    const loaded = await loadProjectFromIndexedDB()
+    expect(loaded?.settings.familyName).toBe('SoulScript')
+
+    const json = serializeProjectJson(
+      { ...DEFAULT_FONT_SETTINGS, familyName: 'MiLetra' },
+      'espanol',
+      { 'Ñ::0': sampleGlyph },
+    )
+    const parsed = parseImportedProjectJson(json)
+    expect(parsed.settings.familyName).toBe('SoulScript')
   })
 
   it('roundtrips valid SoulScript v2 JSON and rejects invalid payloads', () => {

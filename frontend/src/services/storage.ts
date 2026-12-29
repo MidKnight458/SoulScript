@@ -12,12 +12,21 @@ const STORE_PROJECT = 'project_state'
 const PROJECT_KEY = 'active_project'
 const PREFS_STORAGE_KEY = 'soulscript-preferences-v2'
 
+export function normalizeLegacyFamilyName(name?: string): string {
+  const trimmed = (name ?? '').trim()
+  if (!trimmed || trimmed.toLowerCase() === 'miletra') {
+    return 'SoulScript'
+  }
+  return trimmed
+}
+
 export const DEFAULT_FONT_SETTINGS: FontSettings = {
-  familyName: 'MiLetra',
+  familyName: 'SoulScript',
   designer: '',
   letterSpacing: 55,
   spaceWidth: 320,
   smoothing: 0.5,
+  sizeScale: 1.0,
   enableCalt: true,
   formats: ['otf', 'ttf', 'woff2'],
 }
@@ -31,10 +40,11 @@ export const DEFAULT_PREFERENCES: StudioPreferences = {
   showGhostLetter: true,
   showOnionSkin: true,
   charsetPreset: 'espanol',
-  defaultFamilyName: 'MiLetra',
+  defaultFamilyName: 'SoulScript',
   letterSpacing: 55,
   spaceWidth: 320,
   smoothing: 0.5,
+  sizeScale: 1.0,
 }
 
 export interface PersistedProjectState {
@@ -78,7 +88,14 @@ export async function loadProjectFromIndexedDB(): Promise<PersistedProjectState 
         db.close()
         const result = req.result as PersistedProjectState | undefined
         if (result && typeof result === 'object' && result.glyphs) {
-          resolve(result)
+          resolve({
+            ...result,
+            settings: {
+              ...DEFAULT_FONT_SETTINGS,
+              ...result.settings,
+              familyName: normalizeLegacyFamilyName(result.settings?.familyName),
+            },
+          })
         } else {
           resolve(null)
         }
@@ -146,7 +163,11 @@ export function loadLocalPreferences(): StudioPreferences {
     const raw = localStorage.getItem(PREFS_STORAGE_KEY)
     if (!raw) return { ...DEFAULT_PREFERENCES }
     const parsed = JSON.parse(raw) as Partial<StudioPreferences>
-    return { ...DEFAULT_PREFERENCES, ...parsed }
+    return {
+      ...DEFAULT_PREFERENCES,
+      ...parsed,
+      defaultFamilyName: normalizeLegacyFamilyName(parsed.defaultFamilyName),
+    }
   } catch {
     return { ...DEFAULT_PREFERENCES }
   }
@@ -222,7 +243,11 @@ export function parseImportedProjectJson(rawText: string): SerializedProjectV2 {
     version: 2,
     exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : new Date().toISOString(),
     charsetPreset: preset,
-    settings: { ...DEFAULT_FONT_SETTINGS, ...(parsed.settings ?? {}) },
+    settings: {
+      ...DEFAULT_FONT_SETTINGS,
+      ...(parsed.settings ?? {}),
+      familyName: normalizeLegacyFamilyName(parsed.settings?.familyName),
+    },
     glyphs: sanitizedGlyphs,
   }
 }

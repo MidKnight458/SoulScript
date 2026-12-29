@@ -65,6 +65,7 @@ class FontMetadataInput(BaseModel):
     letter_spacing: int = Field(default=55, ge=0, le=200)
     space_width: int = Field(default=320, ge=150, le=700)
     smoothing: float = Field(default=0.5, ge=0.0, le=1.0)
+    size_scale: float = Field(default=1.0, ge=0.75, le=1.40)
     enable_calt: bool = True
     formats: list[FontFormat] = Field(default_factory=lambda: ["otf"], min_length=1, max_length=3)
 
@@ -116,10 +117,11 @@ class UserPreferences(BaseModel):
     show_ghost_letter: bool = True
     show_onion_skin: bool = True
     charset_preset: Literal["esencial", "espanol", "completo"] = "espanol"
-    default_family_name: str = Field(default="MiLetra", min_length=1, max_length=40)
+    default_family_name: str = Field(default="SoulScript", min_length=1, max_length=40)
     letter_spacing: int = Field(default=55, ge=0, le=200)
     space_width: int = Field(default=320, ge=150, le=700)
     smoothing: float = Field(default=0.5, ge=0.0, le=1.0)
+    size_scale: float = Field(default=1.0, ge=0.75, le=1.40)
 
 
 class ScannedGlyph(BaseModel):
